@@ -491,6 +491,47 @@ moduleIntegrationTestRunner<IOrderModuleService>({
         expect(normalizeBigNumbers(paginated).items).toEqual(expectedItems)
       })
 
+      it("should return every order column on a paginated read that selects all fields and items", async function () {
+        const createdOrder = await service.createOrders({
+          ...input,
+          metadata: { source: "test" },
+        })
+
+        const expectedOrder = expect.objectContaining({
+          id: createdOrder.id,
+          email: "foo@bar.com",
+          currency_code: "usd",
+          customer_id: "joe",
+          shipping_address_id: createdOrder.shipping_address!.id,
+          status: "pending",
+          metadata: { source: "test" },
+          created_at: expect.any(Date),
+          items: expect.arrayContaining([
+            expect.objectContaining({ title: "Item 1" }),
+          ]),
+        })
+
+        const configs = [
+          { select: ["*", "items.*"], take: 10 },
+          { relations: ["items"], take: 10 },
+        ]
+
+        for (const config of configs) {
+          const [listed] = await service.listOrders(
+            { email: "foo@bar.com" },
+            { ...config }
+          )
+          expect(listed).toEqual(expectedOrder)
+
+          const [[paginated], count] = await service.listAndCountOrders(
+            { email: "foo@bar.com" },
+            { ...config }
+          )
+          expect(count).toEqual(1)
+          expect(paginated).toEqual(expectedOrder)
+        }
+      })
+
       it("should return order transactions", async function () {
         const createdOrder = await service.createOrders(input)
         const getOrder = await service.retrieveOrder(createdOrder.id, {

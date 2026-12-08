@@ -89,6 +89,17 @@ function cloneWhereWithFreshRawFragments(where: any): any {
   return cloned
 }
 
+/**
+ * A read that wants every column arrives without a field list. The SELECT_IN
+ * helpers below add relation fields to that list, which would load only the
+ * primary key and the relations, so select every root column first.
+ */
+function ensureRootFieldsSelection(config: any) {
+  if (!config.options.fields?.length) {
+    config.options.fields = ["*"]
+  }
+}
+
 function ensureOrderItemFieldsSelection(config: any, isRelatedEntity: boolean) {
   const populate = config.options?.populate ?? []
   const fields = config.options?.fields ?? []
@@ -330,6 +341,7 @@ export function setFindMethods<T>(klass: Constructor<T>, entity: any) {
     config.where ??= {}
 
     if (strategy === LoadStrategy.SELECT_IN) {
+      ensureRootFieldsSelection(config)
       ensureOrderItemFieldsSelection(config, isRelatedEntity)
       ensureOrderShippingMethodFieldsSelection(config, isRelatedEntity)
       MikroOrmBaseRepository.compensateRelationFieldsSelectionFromLoadStrategy({
@@ -479,6 +491,7 @@ export function setFindMethods<T>(klass: Constructor<T>, entity: any) {
     }
 
     if (strategy === LoadStrategy.SELECT_IN) {
+      ensureRootFieldsSelection(config)
       ensureOrderItemFieldsSelection(config, isRelatedEntity)
       ensureOrderShippingMethodFieldsSelection(config, isRelatedEntity)
       MikroOrmBaseRepository.compensateRelationFieldsSelectionFromLoadStrategy({
